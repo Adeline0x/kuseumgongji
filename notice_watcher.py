@@ -25,7 +25,7 @@ PARAMS = {"paginationInfo.currentPageNo": 1, "sort": "0001", "pgmAplySh": "0001"
 
 STATE = Path(os.environ.get("STATE_FILE", "seen.json"))
 HTML_FILE = os.environ.get("HTML_FILE")
-TOPIC = os.environ.get("NTFY_TOPIC", "")
+TOPIC = os.environ.get("NTFY_TOPIC", "").strip().split("/")[-1]
 COOKIE = re.sub(r"\s+", " ", os.environ.get("KUSEUM_COOKIE", "")).strip()
 KEYWORDS = [k.strip() for k in os.environ.get("FILTER_KEYWORDS", "").split(",") if k.strip()]
 
@@ -94,7 +94,10 @@ def push(title, message, click=None, priority=4):
     payload = {"topic": TOPIC, "title": title, "message": message, "priority": priority}
     if click:
         payload["click"] = click
-    requests.post("https://ntfy.sh", json=payload, timeout=20).raise_for_status()
+    res = requests.post("https://ntfy.sh", json=payload, timeout=20)
+    if not res.ok:
+        print("ntfy 오류:", res.status_code, res.text, "| 토픽 글자수:", len(TOPIC))
+        res.raise_for_status()
 
 
 def main():
